@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Музичний плеєр | 6 треків</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f1f 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        /* Шапка */
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #a8edea, #fed6e3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+        }
+
+        /* Контейнер з треками */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .playlist {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        /* Картка треку */
+        .track-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+        }
+
+        .track-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .track-card.active {
+            background: linear-gradient(135deg, rgba(103, 58, 183, 0.3), rgba(81, 45, 168, 0.3));
+            border: 1px solid #9c27b0;
+            box-shadow: 0 0 20px rgba(156, 39, 176, 0.3);
+        }
+
+        /* Іконка треку */
+        .track-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+
+        .track-info h3 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+        }
+
+        .track-info .artist {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .track-info .duration {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.8rem;
+        }
+
+        /* Глобальний плеєр */
+        .global-player {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 15px 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 1000;
+        }
+
+        .player-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .track-info-player {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .track-info-player .track-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .track-info-player .track-artist {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+.controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .controls button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 8px;
+            transition: transform 0.2s;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .controls button:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .time {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            min-width: 80px;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .volume-control input {
+            width: 80px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .playlist {
+                grid-template-columns: 1fr;
+            }
+            
+            .global-player {
+                padding: 12px 15px;
+            }
+            
+            .controls button {
+                font-size: 20px;
+                width: 35px;
+                height: 35px;
+            }
+            
+            .progress-container {
+                gap: 8px;
+            }
+            
+            .volume-control {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎵 Музичний плеєр</h1>
+        <p>Оберіть трек для прослуховування</p>
+    </div>
+
+    <div class="container">
+        <div class="playlist" id="playlist">
+            <!-- Треки будуть додані через JavaScript -->
+        </div>
+    </div>
+
+    <!-- Глобальний плеєр -->
+    <div class="global-player" id="globalPlayer" style="display: none;">
+        <div class="player-content">
+            <div class="track-info-player">
+                <div>🎵</div>
+                <div>
+                    <div class="track-title" id="currentTrackTitle">Назва треку</div>
+                    <div class="track-artist" id="currentTrackArtist">Виконавець</div>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="prevBtn" title="Попередній">⏮</button>
+                <button id="playPauseBtn" title="Грати/Пауза">▶</button>
+                <button id="nextBtn" title="Наступний">⏭</button>
+                <div class="progress-container">
+                    <span class="time" id="currentTime">0:00</span>
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <span class="time" id="duration">0:00</span>
+                </div>
+                <div class="volume-control">
+                    <span>🔊</span>
+                    <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.7">
+                </div>
+            </div>
+        </div>
+    </div>
+<script>
+        // Список треків (6 треків)
+        const playlist = [
+            {
+                id: 1,
+                title: "Стежина",
+                artist: "Океан Ельзи",
+                duration: "3:45",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+            },
+            {
+                id: 2,
+                title: "Човен",
+                artist: "Океан Ельзи",
+                duration: "4:12",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+            },
+            {
+                id: 3,
+                title: "Мрії",
+                artist: "Антитіла",
+                duration: "3:58",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+            },
+            {
+                id: 4,
+                title: "Танцюй",
+                artist: "Время и Стекло",
+                duration: "3:32",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"
+            },
+            {
+                id: 5,
+                title: "Любов",
+                artist: "Артем Пивоваров",
+                duration: "4:05",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3"
+            },
+            {
+                id: 6,
+                title: "Квіти",
+                artist: "Макс Барських",
+                duration: "3:48",
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3"
+            }
+        ];
+
+        // Елементи DOM
+        const playlistContainer = document.getElementById('playlist');
+        const globalPlayer = document.getElementById('globalPlayer');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const currentTimeSpan = document.getElementById('currentTime');
+        const durationSpan = document.getElementById('duration');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const currentTrackTitle = document.getElementById('currentTrackTitle');
+        const currentTrackArtist = document.getElementById('currentTrackArtist');
+
+        // Змінні
+        let currentAudio = null;
+        let currentTrackIndex = 0;
+        let isPlaying = false;
+
+        // Іконки для треків
+        const icons = ['🎵', '🎸', '🎹', '🎧', '🎤', '🎶'];
+
+        // Відображення списку треків
+        function renderPlaylist() {
+            playlistContainer.innerHTML = '';
+            playlist.forEach((track, index) => {
+                const trackCard = document.createElement('div');
+                trackCard.className = 'track-card';
+                if (index === currentTrackIndex) {
+                    trackCard.classList.add('active');
+                }
+                trackCard.innerHTML = 
+                    <div class="track-icon">${icons[index % icons.length]}</div>
+                    <div class="track-info">
+                        <h3>${track.title}</h3>
+                        <div class="artist">${track.artist}</div>
+                        <div class="duration">${track.duration}</div>
+                    </div>
+                ;
+                trackCard.addEventListener('click', () => playTrack(index));
+                playlistContainer.appendChild(trackCard);
+            });
+        }
+
+        // Відтворення треку
+        function playTrack(index) {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+
+            currentTrackIndex = index;
+const track = playlist[currentTrackIndex];
+            
+            currentAudio = new Audio(track.src);
+            currentAudio.volume = volumeSlider.value;
+            
+            currentAudio.addEventListener('loadedmetadata', () => {
+                durationSpan.textContent = formatTime(currentAudio.duration);
+            });
+            
+            currentAudio.addEventListener('timeupdate', updateProgress);
+            currentAudio.addEventListener('ended', () => {
+                playNext();
+            });
+            
+            currentAudio.play();
+            isPlaying = true;
+            playPauseBtn.textContent = '⏸';
+            
+            updateCurrentTrackInfo();
+            updateActiveTrack();
+            globalPlayer.style.display = 'block';
+        }
+
+        // Оновлення інформації про поточний трек
+        function updateCurrentTrackInfo() {
+            const track = playlist[currentTrackIndex];
+            currentTrackTitle.textContent = track.title;
+            currentTrackArtist.textContent = track.artist;
+        }
+
+        // Оновлення активного треку в списку
+        function updateActiveTrack() {
+            const trackCards = document.querySelectorAll('.track-card');
+            trackCards.forEach((card, index) => {
+                if (index === currentTrackIndex) {
+                    card.classList.add('active');
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+        }
+
+        // Оновлення прогресу
+        function updateProgress() {
+            if (currentAudio) {
+                const progress = (currentAudio.currentTime / currentAudio.duration) * 100;
+                progressFill.style.width = ${progress}%;
+                currentTimeSpan.textContent = formatTime(currentAudio.currentTime);
+            }
+        }
+
+        // Форматування часу
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return ${mins}:${secs.toString().padStart(2, '0')};
+        }
+
+        // Пауза/Відтворення
+        function togglePlayPause() {
+            if (!currentAudio) {
+                playTrack(0);
+                return;
+            }
+            
+            if (isPlaying) {
+                currentAudio.pause();
+                playPauseBtn.textContent = '▶';
+                isPlaying = false;
+            } else {
+                currentAudio.play();
+                playPauseBtn.textContent = '⏸';
+                isPlaying = true;
+            }
+        }
+
+        // Наступний трек
+        function playNext() {
+            const nextIndex = (currentTrackIndex + 1) % playlist.length;
+            playTrack(nextIndex);
+        }
+
+        // Попередній трек
+        function playPrev() {
+            const prevIndex = (currentTrackIndex - 1 + playlist.length) % playlist.length;
+            playTrack(prevIndex);
+        }
+
+        // Зміна гучності
+        function setVolume() {
+            if (currentAudio) {
+                currentAudio.volume = volumeSlider.value;
+            }
+        }
+
+        // Клік по прогрес-бару
+        function seek(e) {
+            if (currentAudio) {
+                const rect = progressBar.getBoundingClientRect();
+                const pos = (e.clientX - rect.left) / rect.width;
+                currentAudio.currentTime = pos * currentAudio.duration;
+            }
+        }
+
+        // Події
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        nextBtn.addEventListener('click', playNext);
+        prevBtn.addEventListener('click', playPrev);
+        volumeSlider.addEventListener('input', setVolume);
+        progressBar.addEventListener('click', seek);
+
+        // Ініціалізація
+        renderPlaylist();
+    </script>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Сайт з музикою</title>
+</head>
+<body>
+    
+    <audio controls autoplay loop>
+        <source src="background-music.mp3" type="audio/mpeg">
+        <source src="background-music.ogg" type="audio/ogg">
+        Ваш браузер не підтримує аудіо.
+    </audio>
+    
+</body>
+</html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Сайт з музикою</title>
+<style>
+audio {
+margin-top:30px;
+}
+</style>
+</head>
+<body>
+    
+    <audio controls autoplay loop>
+        <source src="background-music.mp3" type="audio/mpeg">
+        <source src="background-music.ogg" type="audio/ogg">
+        Ваш браузер не підтримує аудіо.
+    </audio>
+</body>
+</html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Сайт з музикою</title>
+<style>
+audio {
+margin-top:30px;
+}
+</style>
+</head>
+<body>
+    
+    <audio controls autoplay loop>
+        <source src="background-music.mp3" type="audio/mpeg">
+        <source src="background-music.ogg" type="audio/ogg">
+        Ваш браузер не підтримує аудіо.
+    </audio>
+</body>
+</html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Сайт з музикою</title>
+<style>
+audio {
+margin-top:30px;
+}
+</style>
+</head>
+<body>
+    
+    <audio controls autoplay loop>
+        <source src="background-music.mp3" type="audio/mpeg">
+        <source src="background-music.ogg" type="audio/ogg">
+        Ваш браузер не підтримує аудіо.
+    </audio>
+</body>
+</html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Сайт з музикою</title>
+<style>
+audio {
+margin-top:30px;
+}
+</style>
+</head>
+<body>
+    
+    <audio controls autoplay loop>
+        <source src="background-music.mp3" type="audio/mpeg">
+        <source src="background-music.ogg" type="audio/ogg">
+        Ваш браузер не підтримує аудіо.
+    </audio>
+</body>
+</html>
+
+</body>
+</html>
